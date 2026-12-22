@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#272833"><title>Репетитор</title><script src="errlog.js"></script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%235b6cff'/><text x='16' y='23' font-size='20' font-family='Segoe UI' font-weight='700' text-anchor='middle' fill='white'>Р</text></svg>">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{--k:1;color-scheme:dark}
+*{box-sizing:border-box}
+html{font-size:calc(15px*var(--k))}
+body{margin:0;font:1rem/1.5 "Segoe UI",sans-serif;background:#1e1f26;color:#e6e6ea;height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #8f9bff;outline-offset:1px}
+header{display:flex;gap:8px;align-items:center;padding:10px 16px;background:#272833;border-bottom:1px solid #383a48;min-width:0}
+header b{margin-right:16px;font-size:1.13rem}
+.tab{padding:6px 14px;border-radius:8px;background:#33354a;white-space:nowrap}
+.tab.on{background:#5b6cff;color:#fff}.tab.off{opacity:.45}
+.sp{flex:1}
+.btn{padding:7px 14px;border:0;border-radius:8px;background:#5b6cff;color:#fff;white-space:nowrap}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.45;cursor:default;filter:none}
+.btn.g{background:#33354a;color:inherit}
+.ico{width:2.3rem;height:2.3rem;padding:0;border:0;border-radius:8px;background:#33354a;flex:none}.ico:hover{filter:brightness(1.2)}
+#menu{display:none}
+#cloud{position:relative}#cloud .d{position:absolute;right:3px;top:3px;margin:0;visibility:hidden}#cloud.wait .d{visibility:visible;background:#e0b341}#cloud.stop .d{visibility:visible;background:#ff6b6b}
+#cloudDlg{width:min(420px,94vw)}#cloudBody{min-height:16.9rem;display:grid;align-content:start;gap:10px}#cloudBody label{display:grid;gap:3px}
+#cloudBody input{background:#1e1f26;border:1px solid #444759;border-radius:8px;padding:8px 10px;width:100%}#cloudSay{min-height:1.5em}
+#upd{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:4;background:#3a3d55;border-radius:10px;padding:10px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 4px 18px #0008;white-space:nowrap}#upd[hidden]{display:none}
+#due{font-variant-numeric:tabular-nums;min-width:9.4rem}
+main{display:grid;grid-template-columns:calc(300px*var(--k)) 1fr;min-height:0}
+aside{overflow:auto;padding:12px;border-right:1px solid #383a48;background:#23242d}
+.g7{display:block;width:100%;text-align:left;border:0;background:none;margin:14px 0 6px;padding:2px 0;color:#9a9db0;font-weight:600}
+.g7:hover{color:#c9cbe0}.g7::before{content:"▾";display:inline-block;width:1.1em}.g7.shut::before{content:"▸"}
+.t{display:flex;gap:8px;padding:5px 8px;border:0;border-radius:6px;background:none;width:100%;text-align:left}.t:hover{background:#2e3040}
+.t.cur{background:#353a5e}.d{width:10px;height:10px;border-radius:50%;margin-top:.42rem;flex:none}
+.s0{background:#4a4c5c}.s1{background:#e0b341}.s2{background:#4aa3ff}.s3{background:#ff6b6b}.s4{background:#4cc38a}
+.legend{font-size:.8rem;color:#9a9db0;display:grid;gap:2px;margin-top:6px}
+.legend span{display:flex;gap:6px;align-items:center}.legend .d{margin:0}
+section{overflow:auto;scrollbar-gutter:stable;padding:18px 28px;min-width:0}
+.top{display:flex;gap:8px;align-items:flex-start}.top h2{margin:0;flex:1;line-height:1.3}
+.sub{color:#9a9db0}
+.parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.parts button{border:0;border-radius:8px;padding:4px 12px;background:#2b2d3a;display:flex;gap:6px}.parts button.cur{background:#353a5e}.parts button:hover{filter:brightness(1.15)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:14px;align-items:start}
+.cols.one{grid-template-columns:minmax(0,760px)}
+.card{background:#272833;border:1px solid #383a48;border-radius:10px;padding:14px 18px;overflow-wrap:anywhere}
+.card h3{margin:0 0 .6em}.notes h4{margin:1.1em 0 .3em}.notes h4:first-child{margin-top:0}.notes p{margin:.35em 0}.notes ul,.notes ol{margin:.35em 0;padding-left:1.5em}
+.notes table{border-collapse:collapse;margin:8px 0}.notes td,.notes th{border:1px solid #444759;padding:3px 10px}
+.notes code{background:#1e1f26;border-radius:4px;padding:0 4px;font-family:inherit}
+.note{background:#2b2d3a;border-left:3px solid #5b6cff;padding:8px 12px;margin:10px 0}
+sup,sub{line-height:0;font-size:.75em}
+.task{display:grid;grid-template-columns:28px minmax(0,1fr) calc(150px*var(--k)) 24px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #31333f}
+.task input{background:#1e1f26;border:1px solid #444759;border-radius:6px;padding:4px 8px;width:100%}
+.task input:read-only{opacity:.75}
+.ok{color:#4cc38a}.bad{color:#ff6b6b}.near{color:#e0b341;font-weight:700}.brk{flex-basis:100%;height:0}
+.res{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:2.5rem}
+.res b{font-variant-numeric:tabular-nums}.hid{visibility:hidden}
+.empty{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+dialog{background:#272833;color:inherit;border:1px solid #444759;border-radius:12px;padding:18px 20px;width:min(760px,94vw);max-height:92vh}
+dialog::backdrop{background:#0009}
+dialog h3{margin:0 0 10px}
+.form{display:grid;grid-template-rows:auto minmax(120px,1fr) 9.5rem auto;height:min(640px,86vh)}
+.form textarea{background:#1e1f26;border:1px solid #444759;border-radius:8px;padding:10px;resize:none;width:100%}
+#seen{overflow:auto;padding:8px 2px}
+.foot{display:flex;gap:10px;justify-content:flex-end;padding-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #31333f}
+#dueList,#helpBody{height:min(420px,66vh);overflow:auto}
+details{border-bottom:1px solid #31333f;padding:6px 0}summary{cursor:pointer;font-weight:600}
+#helpBody table{border-collapse:collapse}#helpBody td{padding:2px 16px 2px 0;vertical-align:top}
+#logText{white-space:pre-wrap;font-size:.8rem;max-height:240px;overflow:auto;background:#1e1f26;padding:8px;border-radius:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#3a3d55;border-radius:10px;padding:10px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 4px 18px #0008;max-width:92vw}
+#toast[hidden]{display:none}
+#banner{position:fixed;left:0;right:0;bottom:0;background:#8d2f36;color:#fff;padding:9px 16px;z-index:5}#banner[hidden]{display:none}
+@media(max-width:1150px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ header{padding:8px 10px;flex-wrap:wrap}header b{margin-right:4px}.tab.off{display:none}.sp{display:none}#menu{display:block}#due{min-width:0}.long{display:none}
+ main{grid-template-columns:1fr;position:relative}aside{position:absolute;inset:0;z-index:2;display:none;border:0}body.list aside{display:block}
+ .row{grid-template-columns:minmax(0,1fr) auto}.row>:first-child{grid-column:1/-1}
+ section{padding:14px 12px}.card{padding:12px}.task{grid-template-columns:22px minmax(0,1fr) 34vw 20px;gap:6px}
+}
+</style></head><body>
+<header><button class="ico" id="menu" title="Темы">☰</button><b>Репетитор</b>
+<span class="tab on">Математика</span><span class="tab off" title="Модуль появится позже">История</span><span class="tab off" title="Появится позже">+ предмет</span>
+<span class="sp"></span><button class="btn" id="add">Добавить урок</button><button class="btn g" id="due">Повторение</button><button class="ico" id="cloud" title="Телефон и компьютер">⇅<i class="d"></i></button><button class="ico" id="help" title="Справка">?</button></header>
+<main><aside id="list"></aside><section id="page"></section></main>
+<dialog id="addDlg"><div class="form"><h3 id="addTitle">Добавить урок</h3><textarea id="text" spellcheck="false" aria-label="Итог урока из ChatGPT" placeholder="Итог урока из ChatGPT"></textarea><div id="seen" aria-live="polite"></div>
+<div class="foot"><button class="btn g" id="addNo">Отмена</button><button class="btn" id="addYes">Сохранить</button></div></div></dialog>
+<dialog id="dueDlg"><h3>Повторение</h3><div id="dueList"></div><div class="foot"><button class="btn g" data-close>Закрыть</button></div></dialog>
+<dialog id="helpDlg"><h3>Справка</h3><div id="helpBody"></div><div class="foot"><button class="btn g" id="logBtn">Журнал ошибок</button><span class="sp"></span><button class="btn g" data-close>Закрыть</button></div></dialog>
+<dialog id="cloudDlg"><h3>Телефон и компьютер</h3><form id="cloudBody"></form><div class="foot"><button class="btn g" data-close>Закрыть</button></div></dialog>
+<div id="upd" hidden role="status"><span>Есть новая версия</span><button class="btn">Обновить</button></div><div id="toast" hidden role="status"><span></span><button class="btn g"></button></div><div id="banner" hidden role="alert"></div>
+<script src="version.js"></script><script src="config.js"></script><script src="js/answers.js"></script><script src="js/lessons.js"></script><script src="js/view.js"></script><script src="js/topics-math.js"></script><script src="js/merge.js"></script><script src="js/store.js"></script><script src="js/sync.js"></script><script src="js/app.js"></script><script src="js/cloud.js"></script><script src="js/start.js"></script>
+</body></html>

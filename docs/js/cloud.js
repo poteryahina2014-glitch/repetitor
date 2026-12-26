@@ -68,7 +68,7 @@ const Cloud = (() => {
       : `<span class="sub">${m.at ? "Последний обмен: " + when(m.at) : ""}</span><span class="sub">${m.mail ? "Вход: " + esc(m.mail) : ""}</span>${Store.sandbox ? "" : `<button type="button" class="btn g" id="cloudNow">Передать сейчас</button>`}`);
     if (!form && !Store.sandbox) $("#cloudNow").onclick = () => { soon(0); };
   }
-  function openDlg() { say = ""; $("#cloudBody").innerHTML = ""; fill(); $("#cloudDlg").showModal(); soon(0); }
+  function openDlg() { say = ""; $("#cloudBody").innerHTML = ""; fill(); win($("#cloudDlg")); soon(0); }
   const why = e => (/invalid login/i.test(e) ? "Неверная почта или пароль" : /not confirmed/i.test(e) ? "Почта ещё не подтверждена — открой письмо" : /rate limit/i.test(e) ? "Слишком много попыток, подожди немного" : /fetch|network|abort|нет связи/i.test(e) ? "Нет связи" : e);
   $("#cloud").onclick = openDlg;
   $("#cloudBody").onsubmit = async e => {

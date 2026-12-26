@@ -256,6 +256,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # запас 5 мал: Windows отказывала части файлов странички, и она не запускалась (как в Каталоге игр и Манге)
     allow_reuse_address = False  # на Windows иначе второй сервер молча садится на тот же порт
 
 

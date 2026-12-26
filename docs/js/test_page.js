@@ -61,6 +61,18 @@
     await paste(lesson({ part: "самопроверка", topic: "7 класс" })); inputs().forEach((x, i) => type(x, String(i))); await click("#check"); await wait(60);
     t("самопроверка класса пройдена", $('[data-g="7"]').textContent.includes("самопроверка пройдена") && dotOf("7") === 4);
     await click('[data-g="9"]'); t("класс раскрывается", !!$('[data-t="9.1"]'));
+    // ---------- плавность: анимация в системе выключена или вкладка скрыта — движения быть не должно ----------
+    { const on = !matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden, runs = s => document.getAnimations().filter(a => !(a instanceof CSSTransition) && a.effect.target.matches(s)).length;
+      const from = s => document.getAnimations().find(a => !(a instanceof CSSTransition) && a.effect.target.matches(s))?.effect.getKeyframes()[0].transform || "";
+      const seen = $("#list").offsetWidth > 0; // на телефоне список тем закрыт
+      await click('[data-t="7.1"]'); await wait(300); $('[data-t="7.3"]').click();
+      t("выделение темы едет, урок въезжает справа", on ? runs(".slider") === +seen && from("#page>.top") === "translateX(32px)" : !runs("*") && !$(".slider"));
+      await wait(90); $('[data-t="7.1"]').click(); t("назад — слева, плашка одна", on ? document.querySelectorAll(".slider").length === +seen && from("#page>.top") === "translateX(-32px)" : !runs("*"));
+      await wait(320); t("доехало — следов нет", !$(".slider") && !$("#page.moving") && !runs("*") && !$(".t.cur").style.background);
+      $('[data-g="7"]').click(); await wait(300); $('[data-g="7"]').click(); t("класс раскрыт — темы проявляются", on && seen ? runs("#list .t") > 0 : !runs("*"));
+      const l = lessons[curLesson]; await wait(300); $("#help").click(); t("окно открылось, под ним не нажимается", $("#helpDlg").open && !$("#dim").hidden && $("main").inert && (!on || runs("#helpDlg") === 1));
+      $("#helpDlg [data-close]").click(); t("окно закрыто сразу, тает копия без номеров", !$("#helpDlg").open && $("#dim").hidden && !$("main").inert && document.querySelectorAll(".leaving").length === (on ? 2 : 0) && !$(".leaving [id], .leaving[id]"));
+      await wait(260); t("копия убрана", !$(".leaving") && lessons[curLesson] === l); }
     // ---------- обмен: телефон — эта страничка, компьютер — второе устройство в памяти ----------
     { const c = testCloud(), me = c.device(null), pc = { lessons: {}, memory: {} }, link = c.device();
       pc.sync = Sync.create({ client: async () => link.client, lessons: () => pc.lessons, apply: g => { Object.assign(pc.lessons, clone(g)); }, memory: { get: () => pc.memory, set: m => { pc.memory = clone(m); } }, show: () => { } });

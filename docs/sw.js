@@ -1,9 +1,9 @@
 // Нужен, чтобы Репетитор ставился на телефон и открывался без интернета (уроки хранит js/store.js).
 // Свои файлы — сначала из сети, мимо кэша браузера (GitHub Pages кэширует на 10 минут), без сети — из кэша.
 // Запросы к Supabase не трогаем.
-const CACHE = 'repetitor-v1';
+const CACHE = 'repetitor-v2';
 const SHELL = ['./', 'index.html', 'errlog.js', 'version.js', 'config.js', 'manifest.json', 'icons/icon-192.png',
-  'js/answers.js', 'js/lessons.js', 'js/view.js', 'js/topics-math.js', 'js/merge.js', 'js/store.js', 'js/sync.js', 'js/app.js', 'js/cloud.js', 'js/start.js',
+  'js/answers.js', 'js/lessons.js', 'js/view.js', 'js/topics-math.js', 'js/merge.js', 'js/store.js', 'js/sync.js', 'js/motion.js', 'js/app.js', 'js/cloud.js', 'js/start.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js'];
 
 self.addEventListener('install', e => {

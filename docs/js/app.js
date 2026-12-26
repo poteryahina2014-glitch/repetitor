@@ -3,6 +3,8 @@ const $ = s => document.querySelector(s), L = Lessons, { esc, inline } = View;
 const M = MODULES[0], TOPICS = Object.fromEntries(M.grades.flatMap(g => g[1])), CODES = Object.keys(TOPICS);
 const pref = (() => { try { return JSON.parse(localStorage.repetitor || "{}"); } catch (e) { return {}; } })(); // испорчены настройки вида — с чистых
 const keep = () => { try { localStorage.repetitor = JSON.stringify(pref); } catch (e) { /* хранилище закрыто — вид просто не запомнится */ } };
+// плавность — motion.js; не загрузилась — всё работает без неё
+const no = () => { }, MO = window.MO || { before: no, after: no, marks: no, list: no, opened: no, closed: no, toastIn: no, toastOut: el => { el.hidden = true; } };
 let lessons = {}, cur = pref.cur && (TOPICS[pref.cur] || M.grades.some(g => g[0] === pref.cur)) ? pref.cur : CODES[0], curLesson = null, ready = false;
 pref.shut = pref.shut || {};
 
@@ -134,12 +136,50 @@ function drawMarks() {
   $("#check").disabled = L.locked(l) || !(l.kind === "review" ? L.filled(l) : (l.answers || []).some(a => (a || "").trim()));
   $("#check").title = l.kind === "review" && !l.ok ? "Повторение проверяется один раз, когда заполнены все ответы" : "";
 }
-function draw() { drawList(); drawPage(); }
+// Рисовать через smooth: старые места запомнили, нарисовали, новое приехало (вложенные рисования — одним движением)
+let drawing = 0;
+function smooth(f) {
+  const w = drawing ? null : MO.before(); drawing++;
+  try { f(); } finally { drawing--; }
+  if (!drawing) MO.after(w, { topic: cur, n: ORDER.indexOf(cur), lesson: curLesson });
+}
+const ORDER = M.grades.flatMap(([g, list]) => [...list.map(x => x[0]), g]);
+function draw() { smooth(() => { drawList(); drawPage(); }); }
+
+// ---------- окна ----------
+// show(), а не showModal: тот изредка оставлял страницу видимой, но без нажатий. Затемнение, Esc («назад» на телефоне) и фокус — свои
+const behind = ["header", "main"].map(s => $(s));
+let watch = null, focused = null;
+function win(d) {
+  if (d.open) return;
+  focused = document.activeElement; d.show(); $("#dim").hidden = false; behind.forEach(x => { x.inert = true; });
+  if (window.CloseWatcher) {
+    const w = watch = new CloseWatcher();
+    w.oncancel = e => { if (e.cancelable && !mayClose(d)) e.preventDefault(); };
+    w.onclose = () => { if (watch === w) watch = null; d.close(); };
+  }
+  MO.opened(d, $("#dim"));
+}
+const mayClose = d => d.dispatchEvent(new Event("cancel", { cancelable: true }));
+document.querySelectorAll("dialog").forEach(d => {
+  d.close = () => {
+    if (!d.open) return;
+    MO.closed(d, $("#dim")); HTMLDialogElement.prototype.close.call(d);
+    $("#dim").hidden = true; behind.forEach(x => { x.inert = false; });
+    const w = watch; watch = null; if (w) w.destroy();
+    if (focused && focused.isConnected) focused.focus({ preventScroll: true });
+  };
+});
+if (!window.CloseWatcher) document.addEventListener("keydown", e => { const d = e.key === "Escape" && !e.repeat && document.querySelector("dialog[open]"); if (d && mayClose(d)) d.close(); });
+
 function open(topic, lesson) { cur = topic; curLesson = lesson || null; pref.cur = cur; pref.shut[cur.split(".")[0]] = false; keep(); document.body.classList.remove("list"); draw(); $("#page").scrollTop = 0; }
 
 function doCheck() {
+  if (!lessons[curLesson] || $("#check").disabled) return;
+  smooth(checkNow); MO.marks();
+}
+function checkNow() {
   const l = lessons[curLesson];
-  if (!l || $("#check").disabled) return;
   change(l.id, { ...L.grade(l), checked: l.tasks.map((t, i) => (l.answers || [])[i] || ""), answers: l.answers }, true);
   const y = $("#page").scrollTop;
   if (l.kind === "review") drawPage(); else { drawMarks(); }
@@ -153,8 +193,8 @@ function doCheck() {
 let toastTimer = 0;
 function toast(t, act, fn) {
   const [s, b] = $("#toast").children;
-  s.textContent = t; b.hidden = !act; b.textContent = act || ""; b.onclick = () => { $("#toast").hidden = true; fn(); };
-  $("#toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("#toast").hidden = true; }, act ? 8000 : 2500);
+  s.textContent = t; b.hidden = !act; b.textContent = act || ""; b.onclick = () => { MO.toastOut($("#toast")); fn(); };
+  const isNew = $("#toast").hidden; $("#toast").hidden = false; MO.toastIn($("#toast"), isNew); clearTimeout(toastTimer); toastTimer = setTimeout(() => { MO.toastOut($("#toast")); }, act ? 8000 : 2500);
 }
 async function copy(t) {
   try { await navigator.clipboard.writeText(t); }
@@ -172,7 +212,7 @@ function openAdd(id) {
   editing = id || null;
   $("#addTitle").textContent = id ? "Править урок" : "Добавить урок";
   $("#text").value = id ? L.toText(lessons[id], TOPICS) : pref.draft || "";
-  preview(); $("#addDlg").showModal(); $("#text").focus(); if (id) $("#text").setSelectionRange(0, 0);
+  preview(); win($("#addDlg")); $("#text").focus(); if (id) $("#text").setSelectionRange(0, 0);
 }
 function preview() {
   const t = $("#text").value;
@@ -224,7 +264,7 @@ function openDue() {
     return `<div class="row"><span>${x.topic} ${esc(TOPICS[x.topic])}</span><span class="sub">${L.ru(x.due)}</span>${has ? `<button class="btn" data-open="${x.topic}" data-id="${has.id}">Открыть</button>` : `<button class="btn${on ? "" : " g"}" data-copy="Повторение: ${x.topic}">Скопировать для ChatGPT</button>`}</div>`;
   };
   $("#dueList").innerHTML = (r.now.length ? "<b>Пора</b>" + r.now.map(x => row(x, 1)).join("") : "") + (r.later.length ? `<div style="height:14px"></div><b>Позже</b>` + r.later.map(x => row(x, 0)).join("") : "") || `<span class="sub">Повторять пока нечего</span>`;
-  $("#dueDlg").showModal();
+  win($("#dueDlg"));
 }
 const HELP = [
   ["Урок", "В проекте «Математика» в ChatGPT начни новый чат: «Урок: 7.1, часть 1». В конце он выдаёт итог одним блоком — скопируй его целиком и вставь через «Добавить урок». Под полем видно, что распознано; ошибка — сохранить нельзя, пока текст не поправлен. Закрыла окно, не сохранив, — текст останется там до следующего раза."],
@@ -238,13 +278,13 @@ const HELP = [
   ["Телефон и компьютер", "Прогресс общий. Всё сначала сохраняется на устройстве, на котором занимаешься, и работает без интернета; когда связь есть, само передаётся на второе. Кнопка ⇅ вверху: без точки — всё передано, жёлтая точка — ждёт связи, красная — нужен вход или ошибка; что именно — видно по щелчку. Занималась без связи на обоих — ответы соберутся вместе; один и тот же ответ исправлен и там и там — останется более поздний. Перед тем как взять второе устройство, загляни в ⇅ на первом: без точки — можно."],
   ["Версия", `<span id="ver"></span>`],
 ];
-function openHelp() { $("#helpBody").innerHTML = HELP.map(([a, b]) => `<details><summary>${a}</summary>${b}</details>`).join(""); $("#ver").textContent = window.APP_VERSION || "?"; $("#helpDlg").showModal(); }
+function openHelp() { $("#helpBody").innerHTML = HELP.map(([a, b]) => `<details><summary>${a}</summary>${b}</details>`).join(""); $("#ver").textContent = window.APP_VERSION || "?"; win($("#helpDlg")); }
 
 // ---------- щелчки ----------
 $("#add").onclick = () => openAdd();
 $("#due").onclick = openDue;
 $("#help").onclick = openHelp;
-$("#menu").onclick = () => document.body.classList.toggle("list");
+$("#menu").onclick = () => MO.list(document.body.classList.toggle("list"));
 $("#text").oninput = () => { if (!editing) { pref.draft = $("#text").value; keep(); } preview(); };
 $("#addYes").onclick = saveAdd;
 $("#addNo").onclick = () => $("#addDlg").close();
@@ -258,9 +298,9 @@ $("#logBtn").onclick = async () => {
 };
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.g) { pref.shut[b.dataset.g] = !b.classList.contains("shut"); keep(); drawList(); }
+  if (b.dataset.g) { pref.shut[b.dataset.g] = !b.classList.contains("shut"); keep(); smooth(drawList); }
   else if (b.dataset.t) open(b.dataset.t);
-  else if (b.dataset.l) { curLesson = b.dataset.l; drawPage(); }
+  else if (b.dataset.l) { curLesson = b.dataset.l; smooth(drawPage); }
   else if (b.dataset.copy) copy(b.dataset.copy);
   else if (b.dataset.open) { $("#dueDlg").close(); open(b.dataset.open, b.dataset.id); }
   else if (b.id === "check") doCheck();
